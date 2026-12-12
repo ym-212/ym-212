@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ym-212 상품번호 검색 허브</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --accent: #ff4733;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #272b36;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 520px; }
+    h1 { font-size: 1.45rem; margin: 0 0 6px; text-align: center; }
+    .sub { color: var(--muted); font-size: 0.9rem; text-align: center; margin-bottom: 20px; }
+    .search-box {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 18px;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .item:hover { border-color: var(--accent); }
+    .code {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .name { font-weight: 600; font-size: 1rem; line-height: 1.35; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .btn {
+      flex-shrink: 0;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 13px;
+      border-radius: 10px;
+    }
+    .notice {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 28px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🔍 상품번호 검색 허브</h1>
+    <p class="sub">쇼츠에서 본 상품번호(예: 001) 또는 상품명을 검색해 보세요</p>
+    <input id="q" class="search-box" type="search" placeholder="상품번호(001) 또는 상품명 입력..." autofocus />
+    <div id="list" class="list"></div>
+    <p class="notice">
+      이 페이지는 쿠팡 파트너스 활동의 일환으로,<br />
+      이에 따른 일정액의 수수료를 제공받습니다.
+    </p>
+  </div>
+  <script>
+    let items = [];
+    const q = document.getElementById('q');
+    const list = document.getElementById('list');
+
+    function render(filter = '') {
+      const f = filter.trim().toLowerCase();
+      const filtered = items.filter(it =>
+        it.code.toLowerCase().includes(f) || it.name.toLowerCase().includes(f)
+      );
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">일치하는 상품이 없습니다.</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(it => `
+        <a class="item" href="${it.url}" target="_blank" rel="noopener noreferrer">
+          <div>
+            <span class="code">#${it.code}</span>
+            <div class="name">${it.name}</div>
+            <div class="meta">${it.price} · ${it.tag}</div>
+          </div>
+          <span class="btn">보러가기</span>
+        </a>
+      `).join('');
+    }
+
+    fetch('products.json?v=' + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        items = data.slice().reverse();
+        const params = new URLSearchParams(location.search);
+        if (params.get('code')) {
+          q.value = params.get('code');
+        }
+        render(q.value);
+      });
+
+    q.addEventListener('input', () => render(q.value));
+  </script>
+</body>
+</html>
